@@ -32,7 +32,7 @@ Danach committen und pushen. GitHub baut und veröffentlicht die Seite automatis
 ### Dateinamen = Bildunterschrift
 
 - `Titel   Material   Maße.jpg` (Teile mit mindestens zwei Leerzeichen trennen): Hauptbild eines Werks, Unterschrift „Titel · Material · Maße".
-- `Titel 2.jpg`: weitere Ansicht desselben Werks. Sie steht direkt hinter dem Hauptbild.
+- `Titel 2.jpg`: weitere Ansicht desselben Werks. Die Galerie zeigt je Werk eine Kachel („4 Ansichten“), die weiteren Bilder erscheinen in der Großansicht. Ein anderes Werk braucht deshalb einen eigenen Titel.
 - `DSC_1234.jpg` und ähnliche Kameranamen: Bild ohne Unterschrift, am Ende der Galerie.
 
 Beispiel: `Zeitbremse   Aluminium   54 x 100 cm.jpg`, `Zeitbremse 1.jpg`, `Zeitbremse 2.jpg`.

@@ -1,8 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Galerie from '../../components/Galerie.astro';
-import { kategorien, type Kategorie } from '../../data/site';
-import { bilderVon } from '../../lib/galerie';
+import { kategorien, kontakt, type Kategorie } from '../../data/site';
+import { bildNamens, fuerGalerie, werkeVon } from '../../lib/galerie';
 import { url } from '../../lib/url';
 
 export function getStaticPaths() {
@@ -10,16 +10,28 @@ export function getStaticPaths() {
 }
 
 const { k } = Astro.props as { k: Kategorie };
-const bilder = bilderVon(k.slug);
+const werke = werkeVon(k.slug);
+const anzahl = werke.flat().length;
+const strukturiert = {
+  '@context': 'https://schema.org',
+  '@graph': (await fuerGalerie(werke.map(([b]) => b)))
+    .filter((b) => b.titel)
+    .map((b) => ({
+      '@type': 'VisualArtwork',
+      name: b.titel,
+      image: new URL(b.gross, Astro.site).href,
+      creator: { '@type': 'Person', name: kontakt.name, url: Astro.site!.href },
+    })),
+};
 const index = kategorien.indexOf(k);
 const naechste = kategorien[(index + 1) % kategorien.length];
 ---
 
-<Base titel={k.titel} beschreibung={k.text[0]}>
+<Base titel={k.titel} beschreibung={k.text[0]} vorschaubild={bildNamens(k.slug, k.titelbild)} strukturiert={strukturiert}>
   <section class="seitenkopf">
     <div class="inhalt">
       <a class="zurueck" href={url('/galerie')}>← Galerie</a>
-      <span class="ueberzeile">0{index + 1} · {bilder.length} Bilder</span>
+      <span class="ueberzeile">0{index + 1} · {anzahl} Bilder</span>
       <h1>{k.titel}</h1>
       <p class="einleitung">{k.text[0]}</p>
     </div>
@@ -27,7 +39,7 @@ const naechste = kategorien[(index + 1) % kategorien.length];
 
   <section class="abschnitt" style="padding-top: 0">
     <div class="inhalt">
-      <Galerie bilder={bilder} alt={k.titel} />
+      <Galerie werke={werke} alt={k.titel} />
       <div class="naechste">
         <span class="leise">Weiter zu</span>
         <a href={url(`/galerie/${naechste.slug}`)}>{naechste.titel} →</a>

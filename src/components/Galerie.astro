@@ -1,35 +1,53 @@
 ---
+import { kontakt } from '../data/site';
 import { fuerGalerie, type Bild } from '../lib/galerie';
 
 interface Props {
-  bilder: Bild[];
+  werke: Bild[][];
   alt: string;
 }
 
-const { bilder, alt } = Astro.props;
-const eintraege = await fuerGalerie(bilder);
+const { werke, alt } = Astro.props;
+let nummer = 0;
+const eintraege = (await Promise.all(werke.map(fuerGalerie))).map((werk) =>
+  werk.map((b) => {
+    nummer++;
+    const ansicht = b.ansichten > 1 ? `Ansicht ${b.ansicht} von ${b.ansichten}` : '';
+    const name = b.titel || `${alt}, Bild ${nummer}`;
+    const altText = [name, b.details.replaceAll(' · ', ', '), ansicht].filter(Boolean).join(', ');
+    return {
+      ...b,
+      alt: altText,
+      link: {
+        href: b.gross,
+        'data-pswp-width': b.breite,
+        'data-pswp-height': b.hoehe,
+        'data-alt': altText,
+        'data-unterschrift': [b.titel, b.details, ansicht.replaceAll(' ', '\u00a0')].filter(Boolean).join(' · '),
+        'data-anfrage': `mailto:${kontakt.email}?subject=${encodeURIComponent(`Anfrage zum Werk: ${name}`)}`,
+      },
+    };
+  }),
+);
 ---
 
 <div class="galerie">
-  {eintraege.map((b, i) => {
-    const unterschrift = [b.titel, b.details].filter(Boolean).join(' · ');
-    return (
+  {eintraege.map(([b, ...weitere], i) => (
+    <>
       <a
         class="kachel"
-        href={b.gross}
-        data-pswp-width={b.breite}
-        data-pswp-height={b.hoehe}
-        data-unterschrift={unterschrift}
+        {...b.link}
         style={`aspect-ratio: ${b.bild.width} / ${b.bild.height}`}
       >
         <img
           src={b.vorschau}
           width={b.bild.width}
           height={b.bild.height}
-          alt={b.titel || `${alt}, Bild ${i + 1}`}
+          alt={b.alt}
           loading={i < 6 ? 'eager' : 'lazy'}
           decoding="async"
         />
+        {b.ansichten > 1 && <span class="ansichten">{b.ansichten} Ansichten</span>}
         {b.titel && (
           <span class="beschriftung">
             <span class="titel">{b.titel}</span>
@@ -37,8 +55,9 @@ const eintraege = await fuerGalerie(bilder);
           </span>
         )}
       </a>
-    );
-  })}
+      {weitere.map((w) => <a class="weitere" hidden {...w.link}>{w.alt}</a>)}
+    </>
+  ))}
 </div>
 
 <script>
@@ -47,7 +66,7 @@ const eintraege = await fuerGalerie(bilder);
 
   const lightbox = new PhotoSwipeLightbox({
     gallery: '.galerie',
-    children: 'a.kachel',
+    children: 'a.kachel, a.weitere',
     pswpModule: () => import('photoswipe'),
     bgOpacity: 0.96,
     showHideAnimationType: 'fade',
@@ -58,6 +77,12 @@ const eintraege = await fuerGalerie(bilder);
     errorMsg: 'Das Bild kann nicht geladen werden.',
   });
 
+  // Weitere Ansichten haben keine Kachel, deshalb kommt der Alternativtext vom Link.
+  lightbox.addFilter('itemData', (daten) => {
+    daten.alt = daten.element?.dataset.alt ?? daten.alt;
+    return daten;
+  });
+
   lightbox.on('uiRegister', () => {
     lightbox.pswp!.ui!.registerElement({
       name: 'unterschrift',
@@ -65,9 +90,15 @@ const eintraege = await fuerGalerie(bilder);
       isButton: false,
       appendTo: 'root',
       onInit: (el, pswp) => {
+        const text = document.createElement('span');
+        text.setAttribute('aria-live', 'polite');
+        const anfrage = document.createElement('a');
+        anfrage.textContent = 'Werk anfragen';
+        el.append(text, anfrage);
         pswp.on('change', () => {
           const kachel = pswp.currSlide?.data.element as HTMLElement | undefined;
-          el.textContent = kachel?.dataset.unterschrift ?? '';
+          text.textContent = kachel?.dataset.unterschrift ?? '';
+          anfrage.href = kachel?.dataset.anfrage ?? '';
         });
       },
     });
@@ -98,6 +129,15 @@ const eintraege = await fuerGalerie(bilder);
   }
   .kachel:hover img {
     transform: scale(1.035);
+  }
+  .ansichten {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 2px 10px;
+    font-size: 0.75rem;
+    color: #fff;
+    background: rgb(0 0 0 / 0.6);
   }
   .beschriftung {
     position: absolute;
@@ -135,15 +175,26 @@ const eintraege = await fuerGalerie(bilder);
     left: 50%;
     bottom: 20px;
     transform: translateX(-50%);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 18px;
+    width: max-content;
     max-width: calc(100% - 32px);
     padding: 6px 14px;
     font-size: 0.85rem;
     color: #fff;
     text-align: center;
-    background: rgb(0 0 0 / 0.45);
-    pointer-events: none;
+    background: rgb(0 0 0 / 0.6);
   }
-  :global(.pswp__unterschrift:empty) {
+  :global(.pswp__unterschrift span:empty) {
     display: none;
+  }
+  :global(.pswp__unterschrift a) {
+    padding: 8px 0;
+    text-decoration: underline;
+    text-decoration-color: var(--akzent);
+    text-underline-offset: 4px;
   }
 </style>
