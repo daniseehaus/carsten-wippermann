@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/url';
+---
+
+<Base titel="Seite nicht gefunden" suchmaschinen={false}>
+  <section class="seitenkopf">
+    <div class="inhalt schmal text">
+      <span class="ueberzeile">Fehler 404</span>
+      <h1>Diese Seite gibt es nicht.</h1>
+      <p class="einleitung">Vielleicht ist der Link veraltet oder die Adresse enthält einen Tippfehler.</p>
+      <p class="wege">
+        <a class="knopf" href={url('/galerie')}>Zur Galerie</a>
+        <a class="knopf" href={url('/')}>Zur Startseite</a>
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .text {
+    padding-bottom: clamp(56px, 9vw, 112px);
+  }
+  .wege {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 2rem;
+  }
+</style>

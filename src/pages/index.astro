@@ -5,9 +5,20 @@ import KategorieKacheln from '../components/KategorieKacheln.astro';
 import { kontakt, slogan } from '../data/site';
 import { url } from '../lib/url';
 import ameisen from '../assets/seiten/ameisen.jpg';
+
+const [plz, ...ort] = kontakt.ort.split(' ');
+const strukturiert = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: kontakt.name,
+  jobTitle: 'Objektemacher',
+  url: Astro.site!.href,
+  email: kontakt.email,
+  address: { '@type': 'PostalAddress', streetAddress: kontakt.strasse, postalCode: plz, addressLocality: ort.join(' '), addressCountry: 'DE' },
+};
 ---
 
-<Base>
+<Base strukturiert={strukturiert}>
   <section class="held">
     <Image class="held-bild" src={ameisen} alt="Zwei Ameisen aus Besteck auf Holzstämmen" widths={[800, 1400, 2000]} sizes="100vw" loading="eager" quality={80} />
     <div class="held-text inhalt">
